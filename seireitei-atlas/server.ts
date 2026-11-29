@@ -180,6 +180,18 @@ async function startServer() {
     }
   });
 
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    if (error instanceof SyntaxError) {
+      return res.status(400).json({ error: 'Invalid JSON request body.' });
+    }
+    console.error('Unhandled server request error:', error);
+    return res.status(500).json({ error: 'Internal server error.' });
+  });
+
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

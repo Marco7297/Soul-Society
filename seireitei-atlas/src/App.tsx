@@ -708,7 +708,7 @@ export default function App() {
   const [compendiumOpen, setCompendiumOpen] = useState(false);
   const [atlasOpen, setAtlasOpen] = useState(false);
   const [soundboardOpen, setSoundboardOpen] = useState(false);
-  const [isCookingView, setIsCookingView] = useState(false);
+  const [isCookingView, setIsCookingView] = useState(true);
   const [loadPercent, setLoadPercent] = useState(0);
   const [bladeFlash, setBladeFlash] = useState(false);
   const [compendiumTab, setCompendiumTab] = useState<
@@ -735,6 +735,8 @@ export default function App() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const toastTimeoutRef = useRef<number | null>(null);
   const headerHideTimeoutRef = useRef<number | null>(null);
+  const cookingIntervalRef = useRef<number | null>(null);
+  const cookingFinishTimeoutRef = useRef<number | null>(null);
   const lastScrollYRef = useRef(0);
   const isHeaderHoveredRef = useRef(false);
   const lenisRef = useRef<Lenis | null>(null);
@@ -750,26 +752,49 @@ export default function App() {
 
   // Trigger Cooking Soul Society View Sequence
   const triggerCookingSequence = useCallback(() => {
+    if (cookingIntervalRef.current) {
+      window.clearInterval(cookingIntervalRef.current);
+    }
+    if (cookingFinishTimeoutRef.current) {
+      window.clearTimeout(cookingFinishTimeoutRef.current);
+    }
     setIsCookingView(true);
     setLoadPercent(0);
     setBladeFlash(false);
     const startTime = Date.now();
     const duration = 2400; // 2.4s cinematic preloader
 
-    const interval = setInterval(() => {
+    cookingIntervalRef.current = window.setInterval(() => {
       const elapsed = Date.now() - startTime;
       const pct = Math.min(100, Math.round((elapsed / duration) * 100));
       setLoadPercent(pct);
       if (pct >= 100) {
-        clearInterval(interval);
+        if (cookingIntervalRef.current) {
+          window.clearInterval(cookingIntervalRef.current);
+          cookingIntervalRef.current = null;
+        }
         setBladeFlash(true);
         shikaiSoundRef.current?.play();
-        setTimeout(() => {
+        cookingFinishTimeoutRef.current = window.setTimeout(() => {
           setBladeFlash(false);
           setIsCookingView(false);
+          cookingFinishTimeoutRef.current = null;
         }, 420);
       }
     }, 28);
+  }, []);
+
+  const dismissCookingSequence = useCallback(() => {
+    if (cookingIntervalRef.current) {
+      window.clearInterval(cookingIntervalRef.current);
+      cookingIntervalRef.current = null;
+    }
+    if (cookingFinishTimeoutRef.current) {
+      window.clearTimeout(cookingFinishTimeoutRef.current);
+      cookingFinishTimeoutRef.current = null;
+    }
+    setBladeFlash(false);
+    setIsCookingView(false);
   }, []);
 
 
@@ -779,8 +804,22 @@ export default function App() {
     bleachAudioRef.current = new BleachAudioSynthesizer();
     return () => {
       soundscapeRef.current?.stop();
+      if (cookingIntervalRef.current) {
+        window.clearInterval(cookingIntervalRef.current);
+      }
+      if (cookingFinishTimeoutRef.current) {
+        window.clearTimeout(cookingFinishTimeoutRef.current);
+      }
     };
   }, []);
+
+  useEffect(() => {
+    const initialLoadTimer = window.setTimeout(() => {
+      triggerCookingSequence();
+    }, 120);
+
+    return () => window.clearTimeout(initialLoadTimer);
+  }, [triggerCookingSequence]);
 
   // Automatic menubar disappearance on idle / scroll down, and reveal on mouse move to top edge or scroll up
   useEffect(() => {
@@ -1146,7 +1185,7 @@ export default function App() {
           return;
         }
         if (isCookingView) {
-          setIsCookingView(false);
+          dismissCookingSequence();
           return;
         }
         if (activePictureDetail) {
@@ -1230,6 +1269,8 @@ export default function App() {
     activePictureDetail,
     compendiumOpen,
     soundboardOpen,
+    isCookingView,
+    dismissCookingSequence,
     currentSceneIdx,
     scrollToProgress,
   ]);
@@ -3393,7 +3434,8 @@ export default function App() {
           }`}
           role="status"
           aria-label="Website loading screen: Cooking Soul Society View"
-          onClick={() => setIsCookingView(false)}
+          aria-live="polite"
+          onClick={dismissCookingSequence}
         >
           {/* Deep celestial Reiatsu aura */}
           <div className="absolute inset-0 bg-gradient-to-b from-[#6fb7ff]/10 via-transparent to-transparent pointer-events-none" />
@@ -3461,7 +3503,7 @@ export default function App() {
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                setIsCookingView(false);
+                dismissCookingSequence();
               }}
               className="mt-6 px-4 py-1.5 rounded border border-white/15 bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white font-mono text-[9px] tracking-widest transition-all cursor-pointer"
             >
