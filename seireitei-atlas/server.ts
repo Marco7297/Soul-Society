@@ -20,7 +20,7 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const isProduction = process.env.NODE_ENV === 'production';
 
-async function startServer() {
+export function createApiApp() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
@@ -180,6 +180,24 @@ async function startServer() {
     }
   });
 
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    if (error instanceof SyntaxError) {
+      return res.status(400).json({ error: 'Invalid JSON request body.' });
+    }
+    console.error('Unhandled server request error:', error);
+    return res.status(500).json({ error: 'Internal server error.' });
+  });
+
+  return app;
+}
+
+async function startServer() {
+  const app = createApiApp();
+
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -200,7 +218,9 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}

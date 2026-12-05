@@ -1,0 +1,5 @@
+{
+  "installCommand": "npm install --prefix seireitei-atlas --no-package-lock",
+  "buildCommand": "npm run build",
+  "outputDirectory": "seireitei-atlas/dist"
+}

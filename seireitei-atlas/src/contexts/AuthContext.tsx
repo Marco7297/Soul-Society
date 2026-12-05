@@ -179,12 +179,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [getFreshToken, refreshArchive]);
 
   const signOut = useCallback(async () => {
-    await firebaseSignOut(auth);
-    idTokenRef.current = null;
-    setProfile(null);
-    setBookmarks([]);
-    setNotes([]);
-    setArchiveError(null);
+    try {
+      await firebaseSignOut(auth);
+      idTokenRef.current = null;
+      setProfile(null);
+      setBookmarks([]);
+      setNotes([]);
+      setArchiveError(null);
+    } catch (err: unknown) {
+      setArchiveError(
+        err instanceof Error ? err.message : 'Unable to sign out of the Soul Society Archive.'
+      );
+    }
   }, []);
 
   const updateDivision = useCallback(
