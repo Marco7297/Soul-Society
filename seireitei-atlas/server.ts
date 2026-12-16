@@ -2,6 +2,8 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as dotenv from 'dotenv';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import { db } from './src/db/index.ts';
 import { requireAuth, type AuthRequest } from './src/middleware/auth.ts';
 import { getOrCreateUser, updateUserProfile } from './src/db/users.ts';
 import {
@@ -196,6 +198,10 @@ export function createApiApp() {
 }
 
 async function startServer() {
+  if (process.env.DATABASE_URL || process.env.SQL_HOST) {
+    await migrate(db, { migrationsFolder: path.join(__dirname, 'drizzle') });
+  }
+
   const app = createApiApp();
 
   if (!isProduction) {
