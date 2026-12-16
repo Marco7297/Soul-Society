@@ -1,0 +1,6 @@
+.env
+.env.*
+!.env.example
+seireitei-atlas/.env
+seireitei-atlas/.env.*
+!seireitei-atlas/.env.example

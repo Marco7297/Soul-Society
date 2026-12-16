@@ -18,3 +18,15 @@ To enable the archive API, add these environment variables to the Vercel project
 
 Deployments can then be created by Vercel's Git integration or with
 `vercel --prod` after authenticating the Vercel CLI and linking the project.
+
+## Deploy to Antideploy
+
+Set the Antideploy application's root directory to `seireitei-atlas`. It builds
+with `npm run build` and starts the Express server with `npm start`; the server
+serves the Vite app and API on Antideploy's `PORT`. The app uses Antideploy's
+Postgres `DATABASE_URL` when present, and applies the tracked Drizzle migration
+on startup. Existing `SQL_*` database configuration remains supported.
+
+The suggested address is `https://soul-society.antideploy.app`. Attaching a
+custom domain requires a domain you control and must be done from the
+application's Domains tab in Antideploy.
